@@ -1,0 +1,11 @@
+soda:
+   apikey:
+     id: "xxxx"
+     secret: "xxx"
+   agent:
+     name: "soda-connector-bg-nprod"
+     logformat: "raw"
+     loglevel: "ERROR"
+   cloud:
+     # Use https://cloud.us.soda.io for US region; use https://cloud.soda.io for EU region
+     endpoint: "https://cloud.soda.io"

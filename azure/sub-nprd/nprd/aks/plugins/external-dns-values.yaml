@@ -1,0 +1,90 @@
+# External DNS Configuration for Azure AKS
+# This file contains the values for External DNS Helm chart
+
+# Azure Configuration
+provider: azure
+
+# Azure Resource Group
+azure:
+  resourceGroup: "rg-nprd"  # Update with your resource group name
+  subscriptionId: "9ce8b08d-fae4-485e-a373-51ffe82ee68a"  # Update with your subscription ID
+  tenantId: ""  # Add your tenant ID if needed
+
+# Domain Configuration
+domainFilters:
+  - "nprd.alefed.com"  # NPRD domain filter
+
+# DNS Zone Configuration
+txtOwnerId: "aks-nprd-external-dns"  # Unique identifier for this cluster
+
+# Source Configuration
+sources:
+  - service
+  - ingress
+
+# Policy Configuration
+policy: upsert-only
+
+# Logging Configuration
+logLevel: info
+logFormat: json
+
+# Resource Configuration
+resources:
+  limits:
+    cpu: 100m
+    memory: 128Mi
+  requests:
+    cpu: 50m
+    memory: 64Mi
+
+# Replica Configuration
+replicaCount: 1
+
+# Service Account Configuration
+serviceAccount:
+  create: true
+  name: "external-dns"
+  annotations:
+    azure.workload.identity/client-id: ""  # Add your workload identity client ID
+
+# Security Context
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 65534
+  fsGroup: 65534
+
+# Pod Security Context
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65534
+  fsGroup: 65534
+
+# Node Selector
+nodeSelector: {}
+
+# Tolerations
+tolerations: []
+
+# Affinity
+affinity: {}
+
+# Pod Annotations
+podAnnotations: {}
+
+# Pod Labels
+podLabels: {}
+
+# Service Configuration
+service:
+  type: ClusterIP
+  port: 7979
+
+# RBAC Configuration
+rbac:
+  create: true
+  apiVersion: v1
+
+# Service Monitor (for Prometheus)
+serviceMonitor:
+  enabled: false

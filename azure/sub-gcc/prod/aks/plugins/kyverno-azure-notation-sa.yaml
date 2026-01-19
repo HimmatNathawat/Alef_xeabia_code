@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kyverno-notation-azure
+  namespace: kyverno-notation-azure
+  annotations:
+    azure.workload.identity/client-id: "d37335d9-8df1-449e-aa6b-b2661636d574"
+  labels:
+    azure.workload.identity/use: "true"
+

@@ -1,0 +1,19 @@
+extraEnvs:
+  - name: STRIMZI_KUBERNETES_VERSION
+    value: "major=1,minor=33"
+# Resource requests and limits for the operator
+resources:
+  requests:
+    cpu: 200m
+    memory: 384Mi
+  limits:
+    cpu: 1000m
+    memory: 512Mi
+
+# Replica count for the operator
+replicas: 1
+
+
+# Metrics configuration
+metrics:
+  enabled: true

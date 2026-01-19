@@ -1,0 +1,82 @@
+# Ratify Configuration for QA Environment
+# Image verification using Azure Container Registry with Notation
+
+# Service Account Configuration
+serviceAccount:
+  create: true
+  name: "ratify"
+  annotations:
+    azure.workload.identity/client-id: "2c2370dd-29a7-4cd4-9e52-a54f2c2da60e"  # Ratify managed identity
+
+# Pod Labels for Workload Identity
+podLabels:
+  azure.workload.identity/use: "true"
+
+# Ratify Configuration
+# ConfigMap with ACR/Notation configuration is created by Terraform module
+# This ConfigMap (ratify-config) contains store and verifier configuration
+configMapName: "ratify-config"
+
+# Note: Ratify works with Gatekeeper or as a standalone ValidatingAdmissionWebhook
+# For ACR image verification, ensure Gatekeeper is installed or configure webhook mode
+
+# Resource Configuration
+resources:
+  limits:
+    cpu: 500m
+    memory: 512Mi
+  requests:
+    cpu: 100m
+    memory: 128Mi
+
+# Replica Configuration
+replicaCount: 2
+
+# Security Context
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  fsGroup: 1000
+
+# Image Configuration
+image:
+  repository: "ghcr.io/deislabs/ratify"
+  tag: "v1.0.0"
+  pullPolicy: "IfNotPresent"
+
+# Logging Configuration
+logLevel: "info"
+
+# Metrics Configuration
+metrics:
+  enabled: true
+  port: 8888
+
+# Health Check Configuration
+healthCheck:
+  enabled: true
+  port: 8080
+
+# Service Configuration
+service:
+  type: ClusterIP
+  port: 8080
+  targetPort: 8080
+
+# Gatekeeper Integration
+# Note: We create the Gatekeeper Provider separately via Terraform with HTTPS
+# Disable automatic Provider creation if the Helm chart supports it
+gatekeeper:
+  enabled: false
+
+# Environment Variables for ACR Authentication
+env:
+  - name: AZURE_CLIENT_ID
+    value: "2c2370dd-29a7-4cd4-9e52-a54f2c2da60e"
+  - name: AZURE_TENANT_ID
+    value: "97c32ec2-864a-4712-8005-5b73ff0a8934"
+  - name: AZURE_FEDERATED_TOKEN_FILE
+    value: "/var/run/secrets/azure/tokens/azure-identity-token"
+  - name: AZURE_AUTHORITY_HOST
+    value: "https://login.microsoftonline.com/"
+

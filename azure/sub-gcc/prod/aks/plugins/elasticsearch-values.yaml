@@ -1,0 +1,66 @@
+# Elasticsearch Values File
+# For GCC AKS cluster - demo namespace
+# Configured for 3 replicas in StatefulSet
+
+# Number of replicas for the Elasticsearch StatefulSet
+replicas: 3
+
+# Resource configuration
+resources:
+  requests:
+    cpu: 1000m
+    memory: 2Gi
+  limits:
+    cpu: 2000m
+    memory: 4Gi
+
+# Storage configuration
+volumeClaimTemplate:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: "managed-premium"
+  resources:
+    requests:
+      storage: 30Gi
+
+# Cluster configuration
+clusterName: "elasticsearch"
+nodeGroup: "master"
+
+# Anti-affinity for pod distribution
+antiAffinity: "soft"
+
+# Minimum master nodes (quorum for 3 replicas)
+minimumMasterNodes: 2
+
+# Java heap size (recommended: 50% of memory)
+esJavaOpts: "-Xms1g -Xmx1g"
+
+# Service configuration
+service:
+  type: ClusterIP
+  annotations: {}
+
+# Ingress configuration (disabled by default)
+ingress:
+  enabled: false
+
+# Pod Disruption Budget configuration
+# Chart version 7.17.3+ uses policy/v1 API (compatible with Kubernetes 1.33+)
+# Uncomment below to disable PDB if needed:
+# podDisruptionBudget:
+#   create: false
+
+# Node affinity - schedule pods only on nodes with workload-type=gcc label
+nodeSelector:
+  workload-type: gcc
+
+affinity:
+  nodeAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: workload-type
+              operator: In
+              values:
+                - gcc
+

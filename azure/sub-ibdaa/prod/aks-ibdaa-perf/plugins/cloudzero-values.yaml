@@ -1,0 +1,27 @@
+insightsController:
+  enabled: true
+  labels:
+    enabled: true
+    patterns:
+      - aivenProject
+      - aivenService
+      - databaseCluster
+      - owner
+      - tags.datadoghq.com/env
+      - provider
+    resources:
+      deployments: true
+ 
+# Agent Server Resource Configuration - Increased for QA environment
+server:
+  resources:
+    requests:
+      cpu: "500m"
+      memory: "1024Mi"
+    limits:
+      cpu: "2000m"
+      memory: "4096Mi"
+ 
+# Disable unnecessary initialization jobs
+initCertJob:
+  enabled: false

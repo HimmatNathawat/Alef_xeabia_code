@@ -1,0 +1,224 @@
+# Kyverno Policies Values for Azure AKS
+# This file contains custom policies for Azure AKS environment
+#
+# NOTE: Policy 3 (check-images-azure-notation) is commented out because enable_notation_azure is false
+# This policy can be re-enabled if needed in the future
+
+podSecurityStandard: custom
+
+customPolicies:
+  # Policy 1: Allowed Base Images
+  - apiVersion: kyverno.io/v1
+    kind: ClusterPolicy
+    metadata:
+      annotations:
+        kyverno.io/kubernetes-version: "1.28"
+        kyverno.io/kyverno-version: 3.1.0
+        pod-policies.kyverno.io/autogen-controllers: none
+        policies.kyverno.io/category: Supply Chain Security
+        policies.kyverno.io/description: 'Building images which specify a base as their
+          origin is a good start to improving supply chain security. This policy ensures
+          that a container''s base image, found in an OCI annotation, is in a cluster-wide
+          allow list maintained in a ConfigMap.'
+        policies.kyverno.io/minversion: 3.0.0
+        policies.kyverno.io/severity: medium
+        policies.kyverno.io/subject: Pod
+        policies.kyverno.io/title: Allowed Base Images
+      name: allowed-base-images
+    spec:
+      admission: true
+      background: true
+      rules:
+      - context:
+        - configMap:
+            name: baseimages
+            namespace: kyverno
+          name: baseimages
+        match:
+          any:
+          - resources:
+              kinds:
+              - Pod
+              namespaceSelector:
+                matchExpressions:
+                - key: kubernetes.io/metadata.name
+                  operator: NotIn
+                  values:
+                  - "kube-system"
+                  - "kube-public"
+                  - "kube-node-lease"
+                  - "kyverno"
+                  - "flux-system"
+                  - "external-secrets"
+        name: allowed-base-images
+        preconditions:
+          all:
+          - key: '{{ "{{" }} request.operation || ''BACKGROUND'' {{ "}}" }}'
+            operator: NotEquals
+            value: DELETE
+        skipBackgroundRequests: true
+        validate:
+          foreach:
+          - context:
+            - imageRegistry:
+                reference: '{{ "{{" }} element.image {{ "}}" }}'
+              name: imageData
+            - name: basename
+              variable:
+                default: ""
+                jmesPath: imageData.configData.config.Labels."org.opencontainers.image.base.name"
+            deny:
+              conditions:
+                all:
+                - key: '{{ "{{" }} basename {{ "}}" }}'
+                  operator: AnyNotIn
+                  value: '{{ "{{" }} baseimages.data.allowedbaseimages | parse_json(@) {{ "}}" }}'
+            list: request.object.spec.[ephemeralContainers, initContainers, containers][]
+          message: 'This container image''s base is not in the approved list. Currently in Audit mode - enforcement will be enabled in future.'
+      validationFailureAction: "Audit"
+      webhookTimeoutSeconds: 30
+
+  # Policy 2: Enforce ACR Notary - Verify All ACR Images with Notary Certificates
+  # Certificate is read from Azure Key Vault: kv-alef-devops/certificates/alefed-com/8f71d372dc124fdfaee4fbd92b0a9076
+  - apiVersion: kyverno.io/v1
+    kind: ClusterPolicy
+    metadata:
+      annotations:
+        pod-policies.kyverno.io/autogen-controllers: none
+        policies.kyverno.io/category: Supply Chain Security
+        policies.kyverno.io/description: 'This policy enforces Notary certificate-based verification for all images from alefdevopsacrprd.azurecr.io. Images must be signed with the trusted Notary certificate to be allowed.'
+        policies.kyverno.io/severity: high
+        policies.kyverno.io/subject: Pod
+        policies.kyverno.io/title: Enforce ACR Notary - Verify All ACR Images
+      name: enforce-acr-notary-all
+    spec:
+      admission: true
+      background: true
+      emitWarning: false
+      rules:
+      - exclude:
+          any:
+          - resources:
+              namespaces:
+              - kube-system
+              - kube-public
+              - kube-node-lease
+              - kyverno
+              - gatekeeper-system
+        match:
+          any:
+          - resources:
+              kinds:
+              - Pod
+        name: verify-all-acr-images
+        skipBackgroundRequests: true
+        verifyImages:
+        - attestors:
+          - count: 1
+            entries:
+            - certificates:
+                cert: |
+                  -----BEGIN CERTIFICATE-----
+                  MIIDwjCCAqqgAwIBAgIQZktytfToTNOZaf3UIDx3wTANBgkqhkiG9w0BAQsFADBj
+                  MQswCQYDVQQGEwJBRTESMBAGA1UECBMJQWJ1IERoYWJpMRIwEAYDVQQHEwlBYnUg
+                  RGhhYmkxFzAVBgNVBAoTDkFsZWYgRWR1Y2F0aW9uMRMwEQYDVQQDEwphbGVmZWQu
+                  Y29tMB4XDTI1MTIxNzE0MDIzN1oXDTI2MTIxNzE0MTIzN1owYzELMAkGA1UEBhMC
+                  QUUxEjAQBgNVBAgTCUFidSBEaGFiaTESMBAGA1UEBxMJQWJ1IERoYWJpMRcwFQYD
+                  VQQKEw5BbGVmIEVkdWNhdGlvbjETMBEGA1UEAxMKYWxlZmVkLmNvbTCCASIwDQYJ
+                  KoZIhvcNAQEBBQADggEPADCCAQoCggEBALUdjk9RRMZSWnco+lZ9MzId71pXjm7s
+                  i3bsC7j2nGtw763Y98Z8TmuUBuK8ejZ790gcCCo+GiA35ojR5txNl4UcC8/71Turb
+                  O0QfdAUXFKEOqiHT8vjO9+hVvvB5CT0dGYlD6RO11PQLDVi9Qog0fxgRErGIAHu
+                  O+p0YMViXMyZqmFlRsdcBh6vZH4QTLmIsEvM31NB7WcwTuB9d3MUF213MWWW2s2h
+                  91r29Id8+dqH3RNxkkmFaSfuVQIwMBlu8i6iTT0UQeOpt+BAdpXHdw/UrYqXhsne
+                  LGZs9YjA6FRCU5uUc5A/Oxlp9XtZgbJaqYTvvvUMoU8mu2W7uD5BI80CAwEAAaNy
+                  MHAwDgYDVR0PAQH/BAQDAgeAMAkGA1UdEwQCMAAwEwYDVR0lBAwwCgYIKwYBBQUH
+                  AwMwHwYDVR0jBBgwFoAUhBqC+37eVEQ4PPrrlbZ4b8Ou7VcwHQYDVR0OBBYEFIQa
+                  gvt+3lREODz665W2eG/Dru1XMA0GCSqGSIb3DQEBCwUAA4IBAQBP9VH2BONu/jZO
+                  nQvVGrP636fshY9jPlBwhWwwx4c/vGuvmgrBaQJwoNS8L9XTMSKwN90UsVCdqqjB
+                  LcFboCIU9bDYQFx+HUzYrhj7BCdFwpVTVcu9EAvHLoNkgSnIgwVbv/e1K1h7c9Fx
+                  gJWSOrhUniq7LjFLiVYY8VPZ+3Waii0XfVGDh3fOET6Cz8rJkGGe75w0VV4QtPpn
+                  j5rLF//8ALx0bNLGm/nPpxZ8KSgjoI3dQr0l4dtV7+lz42k0lpXjFOx45lvSzlsD
+                  KBJjz06eGMT5LX9iNVlfmJxAMczWUMhnmrHuOr3Dx6FLHstWMD66/3Bqd5aNqEKD
+                  2r0zPgAG
+                  -----END CERTIFICATE-----
+                signatureAlgorithm: sha256
+          imageReferences:
+          - alefdevopsacrprd.azurecr.io/*
+          mutateDigest: true
+          required: true
+          type: Notary
+          useCache: true
+          verifyDigest: true
+      validationFailureAction: Enforce
+      webhookTimeoutSeconds: 30
+
+  # Policy 3: Check Images with Azure Notation (DISABLED - enable_notation_azure is false)
+  # This policy is commented out because enable_notation_azure = false in plugins.tf
+  # If you want to enable Azure Notation verification, set enable_notation_azure = true
+  # and ensure the kyverno-notation-azure service is deployed with TLS secrets
+  # - apiVersion: kyverno.io/v1
+  #   kind: ClusterPolicy
+  #   metadata:
+  #     name: check-images-azure-notation
+  #     annotations:
+  #       policies.kyverno.io/title: Verify Images with Azure Notation
+  #       policies.kyverno.io/category: Supply Chain Security
+  #       policies.kyverno.io/severity: high
+  #       policies.kyverno.io/subject: Pod
+  #       policies.kyverno.io/description: >-
+  #         This policy verifies container images using Azure Notation service
+  #         to ensure images are signed and trusted.
+  #   spec:
+  #     admission: true
+  #     background: true
+  #     rules:
+  #     - context:
+  #       - apiCall:
+  #           jmesPath: base64_decode(data."tls.crt")
+  #           method: GET
+  #           urlPath: /api/v1/namespaces/kyverno-notation-azure/secrets/svc.kyverno-notation-azure.svc.tls-pair
+  #         name: tlscerts
+  #       - apiCall:
+  #           data:
+  #           - key: images
+  #             value: '{{ "{{" }} images {{ "}}" }}'
+  #           - key: imageReferences
+  #             value:
+  #             - "${acr_endpoint}"
+  #           - key: trustPolicy
+  #             value: tp-azure-alef
+  #           method: POST
+  #           service:
+  #             caBundle: '{{ "{{" }} tlscerts {{ "}}" }}'
+  #             url: https://svc.kyverno-notation-azure/checkimages
+  #         name: result
+  #       exclude:
+  #         any:
+  #         - resources:
+  #             namespaces:
+  #             - "kube-system"
+  #             - "kube-public"
+  #             - "kube-node-lease"
+  #             - "kyverno"
+  #             - "flux-system"
+  #             - "external-secrets"
+  #       match:
+  #         any:
+  #         - resources:
+  #             kinds:
+  #             - Pod
+  #             operations:
+  #             - CREATE
+  #             - UPDATE
+  #       name: verify-azure-signed-images
+  #       skipBackgroundRequests: true
+  #       validate:
+  #         deny:
+  #           conditions:
+  #             all:
+  #             - key: '{{ "{{" }} result.verified {{ "}}" }}'
+  #               operator: Equals
+  #               value: false
+  #         message: 'Image verification failed - image must be signed with Azure trusted signer'
+  #     validationFailureAction: "Audit"
+  #     webhookTimeoutSeconds: 30

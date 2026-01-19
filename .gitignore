@@ -1,0 +1,182 @@
+# Terraform & OpenTofu .gitignore
+
+# Local .terraform directories
+**/.terraform/*
+
+# .tfstate files - NEVER commit these to version control
+*.tfstate
+*.tfstate.*
+
+# Crash log files
+crash.log
+crash.*.log
+
+# Exclude all .tfvars files, which are likely to contain sensitive data
+*.tfvars
+*.tfvars.json
+
+# Ignore override files as they are usually used to override resources locally
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Include override files you do wish to add to version control using negated pattern
+# !example_override.tf
+
+# Include .tfvars files you do wish to add to version control using negated pattern
+# !example.tfvars
+
+# Ignore CLI configuration files
+.terraformrc
+terraform.rc
+
+# OpenTofu specific files
+.tofurc
+
+# Lock files - these should generally be committed, but may be ignored in some workflows
+# Uncomment the following line if you want to ignore lock files
+.terraform
+.terraform/
+.terraform.lock.hcl
+.tofu.lock.hcl
+
+# Plan files - contain sensitive information and should not be committed
+*.tfplan
+*.tfplan.*
+*.out
+
+# Backup files
+*.backup
+*.bak
+
+# Directory for instrumentation output files
+output/
+
+# Environment files
+.env
+.env.*
+
+# IDE and editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Logs
+*.log
+
+# Runtime data
+pids
+*.pid
+*.seed
+*.pid.lock
+
+# Coverage directory used by tools like istanbul
+coverage/
+
+# nyc test coverage
+.nyc_output
+
+# Dependency directories
+node_modules/
+
+# Optional npm cache directory
+.npm
+
+# Temporary directories
+tmp/
+temp/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# Ignore any local terraform provider binaries
+terraform-provider-*
+
+# Ignore any local state files
+*.tfstate.d/
+
+# Ignore any JSON files that might contain secrets
+secrets.json
+*-secrets.json
+
+# Ignore kubeconfig files that might be generated
+kubeconfig*
+*.kubeconfig
+
+# Ignore any SSH keys
+*.pem
+*.key
+id_rsa*
+id_ed25519*
+
+# Ignore certificate files
+*.crt
+*.cert
+*.p12
+*.pfx
+
+# Ignore any files with 'secret' or 'password' in the name
+*secret*
+*password*
+*passwd*
+
+# Common cloud provider specific files
+# AWS
+.aws/
+aws-credentials
+
+# Azure
+.azure/
+
+# GCP
+*.json  # Be careful with this if you have legitimate JSON configs
+gcp-credentials.json
+service-account*.json
+
+# Ignore Helm charts if generated
+charts/
+
+# Ignore any compressed files that might contain backups
+*.tar.gz
+*.tgz
+*.zip
+*.rar
+
+# Ignore any database dumps
+*.sql
+*.dump
+
+# Terragrunt
+.terragrunt-cache/
+terragrunt-debug.tfvars.json
+
+# Ansible
+*.retry
+
+# Ignore any local scripts that might contain credentials
+local-*
+*-local.*
+
+# Ignore any files ending with -local to allow for local overrides
+*-local

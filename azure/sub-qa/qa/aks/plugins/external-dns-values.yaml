@@ -1,0 +1,115 @@
+# External DNS Configuration for Azure AKS
+# This file contains the values for External DNS Helm chart
+
+# Azure Configuration
+provider: azure
+
+# Azure Resource Group
+azure:
+  resourceGroup: "global-shared"  # DNS zone resource group (where int.alefed.com zone is located)
+  subscriptionId: "f5e641ef-308f-4c55-b069-1a5b10733fc6"  # Connectivity subscription for DNS zones
+  tenantId: "97c32ec2-864a-4712-8005-5b73ff0a8934"  # Tenant ID
+  # Disable managed identity - use azure.json file from ConfigMap instead
+  useManagedIdentityExtension: true
+  # Azure config file path (mounted from ConfigMap)
+  cloud: "AzurePublicCloud"
+
+# Domain Configuration
+domainFilters:
+  - "int.alefed.com"  # QA domain filter
+
+# DNS Zone Configuration
+txtOwnerId: "aks-qa-external-dns"  # Unique identifier for this cluster
+txtPrefix: _external-dns.
+
+# Source Configuration
+sources:
+  - service
+  - ingress
+
+# Policy Configuration
+policy: upsert-only
+
+# Logging Configuration
+logLevel: info
+logFormat: json
+
+# Resource Configuration
+resources:
+  limits:
+    cpu: 100m
+    memory: 256Mi
+  requests:
+    cpu: 50m
+    memory: 128Mi
+
+# Replica Configuration
+replicaCount: 5
+
+# Service Account Configuration
+# serviceAccount:
+#   create: true
+#   name: "external-dns"
+#   annotations: {}  # No workload identity - using ConfigMap for azure.json
+
+# Security Context
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 65534
+  fsGroup: 65534
+
+# Pod Security Context
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65534
+  fsGroup: 65534
+
+# Node Selector
+nodeSelector: {}
+
+# Tolerations
+tolerations: []
+
+# Affinity
+affinity: {}
+
+# Pod Annotations
+podAnnotations: {}
+
+# Pod Labels
+podLabels: {}  # No workload identity label - using ConfigMap for azure.json
+
+# Service Configuration
+service:
+  type: ClusterIP
+  port: 7979
+
+# RBAC Configuration
+rbac:
+  create: true
+  apiVersion: v1
+
+# Service Monitor (for Prometheus)
+serviceMonitor:
+  enabled: false
+
+# Azure Config File Configuration
+# Using ConfigMap-based authentication (azure-config ConfigMap)
+# Mount the azure-config ConfigMap to /etc/kubernetes/azure.json
+extraVolumes:
+  - name: azure-config
+    configMap:
+      name: azure-config
+
+extraVolumeMounts:
+  - name: azure-config
+    mountPath: /etc/kubernetes
+    readOnly: true
+
+# Disable managed identity extension (use file-based auth instead)
+# External DNS will automatically use /etc/kubernetes/azure.json if it exists
+extraEnv:
+  - name: AZURE_USE_MANAGED_IDENTITY_EXTENSION
+    value: "true"
+  - name: AZURE_CONFIG_FILE
+    value: "/etc/kubernetes/azure.json"

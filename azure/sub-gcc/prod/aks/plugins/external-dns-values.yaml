@@ -1,0 +1,87 @@
+# External DNS Configuration for Azure AKS
+# This file contains the values for External DNS Helm chart
+
+# Azure Configuration
+provider: azure
+
+# Domain Configuration
+domainFilters:
+  - "gcc.alefed.com"  # QA domain filter
+
+# DNS Zone Configuration
+txtOwnerId: "aks-gcc-external-dns"  # Unique identifier for this cluster
+txtPrefix: _external-dns.
+
+# Source Configuration
+sources:
+  - service
+  - ingress
+
+# Policy Configuration
+policy: upsert-only
+
+# Logging Configuration
+logLevel: info
+logFormat: json
+
+# Resource Configuration
+resources:
+  limits:
+    cpu: 100m
+    memory: 128Mi
+  requests:
+    cpu: 50m
+    memory: 64Mi
+
+# Replica Configuration
+replicaCount: 5
+
+# Service Account Configuration
+# Note: ServiceAccount is created by the Terraform module with workload identity annotations
+# The module will override serviceAccount.create to false
+
+# Security Context
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 65534
+  fsGroup: 65534
+
+# Pod Security Context
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65534
+  fsGroup: 65534
+
+# Node Selector
+nodeSelector: {}
+
+# Tolerations
+tolerations: []
+
+# Affinity
+affinity: {}
+
+# Pod Annotations
+podAnnotations: {}
+
+# Pod Labels
+# Note: Workload identity label is added automatically by the Terraform module
+podLabels: {}
+
+# Service Configuration
+service:
+  type: ClusterIP
+  port: 7979
+
+# RBAC Configuration
+rbac:
+  create: true
+  apiVersion: v1
+
+# Service Monitor (for Prometheus)
+serviceMonitor:
+  enabled: false
+
+# Note: Azure Config File Configuration (extraVolumes, extraVolumeMounts, extraEnv)
+# is automatically handled by the Terraform module when using Azure provider.
+# The module will mount the azure-config ConfigMap and configure environment variables.

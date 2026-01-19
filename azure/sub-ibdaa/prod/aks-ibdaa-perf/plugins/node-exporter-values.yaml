@@ -1,0 +1,109 @@
+# Node Exporter Helm Chart Values for AKS
+# Optimized for Azure Kubernetes Service with containerd runtime
+
+image:
+  registry: quay.io
+  repository: prometheus/node-exporter
+  tag: ""                     # use chart default (kept)
+  pullPolicy: IfNotPresent
+  sha: ""
+
+service:
+  type: ClusterIP
+  port: 9100
+  targetPort: 9100
+  nodePort:
+  portName: http-metrics      # rename to commonly used name; helps with ServiceMonitor
+  listenOnAllInterfaces: true
+  annotations:
+    prometheus.io/scrape: "true"   # keep if scraping without ServiceMonitor
+
+updateStrategy:
+  type: RollingUpdate
+  rollingUpdate:
+    maxUnavailable: 1
+
+resources:
+  limits:
+    cpu: 350m
+    memory: 180Mi
+  requests:
+    cpu: 302m
+    memory: 180Mi
+
+serviceAccount:
+  create: true
+  automountServiceAccountToken: true
+
+securityContext:
+  fsGroup: 65534
+  runAsGroup: 65534
+  runAsNonRoot: true
+  runAsUser: 65534
+
+rbac:
+  create: true
+  pspEnabled: false           # AKS: PSP is removed; must be false
+
+hostNetwork: true
+hostPID: true
+
+# Mount the node's root (/) at /host/root
+hostRootFsMount:
+  enabled: true
+  mountPropagation: HostToContainer
+
+podAnnotations:
+  cluster-autoscaler.kubernetes.io/safe-to-evict: "true"
+
+# Ensure we only schedule on Linux pools (AKS can have Windows nodepools)
+nodeSelector:
+  kubernetes.io/os: linux
+
+# Tolerate common system taints in AKS
+tolerations:
+  - operator: Exists                # covers NoSchedule/NoExecute generically
+  - key: CriticalAddonsOnly
+    operator: Exists
+
+# Helpful on containerd/AKS; ignore noisy mounts & fs types
+extraArgs:
+  - --collector.filesystem.ignored-mount-points=^/(sys|dev|proc|sys|var/lib/docker/.+|var/lib/containerd/.+|var/lib/kubelet/.+|run/containerd/.+)($$|/)
+  - --collector.filesystem.ignored-fs-types=^(autofs|binfmt_misc|cgroup2fs|cgroup|configfs|debugfs|devpts|devtmpfs|fusectl|hugetlbfs|mqueue|overlay|proc|procfs|pstore|rpc_pipefs|securityfs|squashfs|sysfs|tracefs)$
+  - --web.listen-address=:9100
+  - --path.rootfs=/host/root
+
+livenessProbe:
+  failureThreshold: 3
+  httpGet:
+    httpHeaders: []
+    scheme: http
+  initialDelaySeconds: 0
+  periodSeconds: 10
+  successThreshold: 1
+  timeoutSeconds: 1
+
+readinessProbe:
+  failureThreshold: 3
+  httpGet:
+    httpHeaders: []
+    scheme: http
+  initialDelaySeconds: 0
+  periodSeconds: 10
+  successThreshold: 1
+  timeoutSeconds: 1
+
+# ---- OPTIONAL (enable if you use Prometheus Operator) ----
+serviceMonitor:
+  enabled: false               # set true if using kube-prometheus-stack / Operator
+  interval: 15s
+  namespace: monitoring
+  additionalLabels: {}
+  honorLabels: false
+  jobLabel: ""
+  scrapeTimeout: ""
+  targetLabels: []
+  relabelings: []
+  metricRelabelings: []
+  selector:
+    matchLabels: {}

@@ -1,0 +1,17 @@
+apiVersion: notation.nirmata.io/v1alpha1
+kind: TrustPolicy
+metadata:
+  name: tp-azure-alef
+spec:
+  trustPolicies:
+  - name: azure-signer-tp
+    registryScopes:
+    - '*'
+    signatureVerification:
+      level: strict
+    trustStores:
+    - signingAuthority:azure-signer-ts
+    trustedIdentities:
+    - ${azure_signer_id}
+  trustPolicyName: tp-azure-alef
+  version: "1.0"

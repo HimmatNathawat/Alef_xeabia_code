@@ -1,0 +1,16 @@
+# Base Gremlin Helm values placeholder.
+# Update with the actual cluster- and team-specific settings as needed.
+
+gremlin:
+  secret:
+    teamID: ""
+    clusterID: "aks-int-qa"
+    orgID: ""
+agent:
+  daemonSet:
+    tolerations: []
+  podLabels:
+    environment: qa
+serviceAccount:
+  create: true
+

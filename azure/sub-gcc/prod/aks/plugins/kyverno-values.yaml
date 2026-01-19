@@ -1,0 +1,261 @@
+# Kyverno Values for Azure AKS
+# This file provides default values for Kyverno deployment on Azure AKS
+
+# Admission Controller Configuration
+admissionController:
+  replicas: 3
+  readinessProbe:
+    periodSeconds: 10
+    timeoutSeconds: 5
+  resources:
+    limits:
+      memory: "512Mi"
+      cpu: "500m"
+    requests:
+      memory: "256Mi"
+      cpu: "100m"
+  clientRateLimit:
+    burst: 20
+    qps: 10
+  rbac:
+    serviceAccount:
+      annotations: 
+        azure.workload.identity/client-id: "94676741-706d-44c9-a482-0c0c65552309"
+  podLabels:
+    azure.workload.identity/use: "true"
+
+# Background Controller Configuration
+backgroundController:
+  replicas: 1
+  resources:
+    limits:
+      memory: "512Mi"
+      cpu: "500m"
+    requests:
+      memory: "256Mi"
+      cpu: "100m"
+  rbac:
+    serviceAccount:
+      annotations:
+        azure.workload.identity/client-id: "94676741-706d-44c9-a482-0c0c65552309"
+  podLabels:
+    azure.workload.identity/use: "true"
+
+# Cleanup Controller Configuration
+cleanupController:
+  replicas: 1
+  resources:
+    limits:
+      memory: "256Mi"
+      cpu: "200m"
+    requests:
+      memory: "128Mi"
+      cpu: "100m"
+  rbac:
+    serviceAccount:
+      annotations:
+        azure.workload.identity/client-id: "94676741-706d-44c9-a482-0c0c65552309"
+  podLabels:
+    azure.workload.identity/use: "true"
+
+# Reports Controller Configuration
+reportsController:
+  replicas: 1
+  resources:
+    limits:
+      memory: "2Gi"      # Increased from 512Mi to prevent OOM kills
+      cpu: "2000m"       # Increased from 500m
+    requests:
+      memory: "1Gi"      # Increased from 256Mi
+      cpu: "500m"        # Increased from 100m
+  rbac:
+    serviceAccount:
+      annotations:
+        azure.workload.identity/client-id: "94676741-706d-44c9-a482-0c0c65552309"
+  podLabels:
+    azure.workload.identity/use: "true"
+
+# Security Context Configuration
+securityContext:
+  runAsNonRoot: false
+  runAsUser: 1000
+  runAsGroup: 1000
+  fsGroup: 1000
+
+podSecurityContext:
+  runAsNonRoot: false
+  runAsUser: 1000
+  runAsGroup: 1000
+  fsGroup: 1000
+
+# Service Account Configuration
+# Global service account configuration (applies to all controllers if not overridden)
+serviceAccount:
+  create: true
+  name: "kyverno"
+  annotations:
+    azure.workload.identity/client-id: "94676741-706d-44c9-a482-0c0c65552309"
+
+# RBAC Configuration
+rbac:
+  create: true
+
+# Network Policy Configuration
+networkPolicy:
+  enabled: false
+
+# Pod Disruption Budget Configuration
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+# Metrics Configuration
+metrics:
+  enabled: true
+  serviceMonitor:
+    enabled: false
+    namespace: "monitoring"
+    labels: {}
+    interval: "30s"
+    scrapeTimeout: "10s"
+
+# Webhook Configuration
+webhook:
+  timeoutSeconds: 60
+  failurePolicy: "Fail"
+
+# Policy Configuration
+policy:
+  resourceValidation: true
+  backgroundScan: true
+  backgroundScanInterval: "1h"
+  imageVerification: true
+  policyExceptions: true
+  generatePolicy: true
+  mutatePolicy: true
+  validatePolicy: true
+  verifyImagesPolicy: true
+
+# Labels and Annotations
+namespaceLabels: {}
+podLabels: {}
+podAnnotations: {}
+
+# Scheduling Configuration
+nodeSelector: {}
+tolerations: []
+affinity: {}
+priorityClassName: ""
+
+# Image Configuration
+image:
+  repository: "ghcr.io/kyverno/kyverno"
+  tag: "v1.12.2"
+  pullPolicy: "IfNotPresent"
+  pullSecrets: []
+
+# Extra Configuration
+extraVolumes: []
+extraVolumeMounts: []
+extraEnv: []
+extraArgs: []
+
+# Logging and Debug Configuration
+logLevel: "info"
+debug: false
+verbose: false
+
+# Config Configuration
+config:
+  resourceFilters: []
+  excludeGroupRole: []
+  excludeUsername: []
+  excludeResourceName: []
+  excludeResourceNamespace: []
+
+# Helm Configuration
+helm:
+  releaseName: "kyverno"
+  chartVersion: "3.6.0"
+  repository: "https://kyverno.github.io/kyverno/"
+  timeout: 600
+  wait: false
+  forceUpdate: false
+  recreatePods: false
+
+# Namespace Configuration
+namespace:
+  name: "kyverno"
+  create: true
+  annotations: {}
+
+# Azure Configuration
+azure:
+  enabled: true
+  workloadIdentity:
+    enabled: true
+    clientId: "94676741-706d-44c9-a482-0c0c65552309"  # AKS cluster managed identity
+    tenantId: "97c32ec2-864a-4712-8005-5b73ff0a8934"  # Will be injected by Azure Workload Identity
+    subscriptionId: "c36fdff5-3012-4e41-bf8a-373f8840e1eb"  # GCC subscription ID
+
+# ACR Configuration
+acr:
+  enabled: false
+  endpoint: ""
+  username: ""
+  password: ""
+
+# Notation Configuration
+notation:
+  enabled: false
+  azure:
+    enabled: false
+    signerId: ""
+  trustPolicy: ""
+  trustStore: ""
+
+# Policy Configuration
+policies:
+  enabled: true
+  validationFailureAction: "Audit"
+  webhookTimeoutSeconds: 10
+  customPolicies: []
+
+# Monitoring Configuration
+monitoring:
+  enabled: false
+  prometheus:
+    enabled: false
+    serviceMonitor:
+      enabled: false
+      namespace: "monitoring"
+      labels: {}
+      interval: "30s"
+      scrapeTimeout: "10s"
+
+# Health Check Configuration
+healthCheck:
+  enabled: true
+  initialDelaySeconds: 30
+  periodSeconds: 10
+  timeoutSeconds: 5
+  failureThreshold: 3
+  successThreshold: 1
+
+# Liveness Probe Configuration
+livenessProbe:
+  enabled: true
+  initialDelaySeconds: 30
+  periodSeconds: 10
+  timeoutSeconds: 5
+  failureThreshold: 3
+  successThreshold: 1
+
+# Readiness Probe Configuration
+readinessProbe:
+  enabled: true
+  initialDelaySeconds: 5
+  periodSeconds: 10
+  timeoutSeconds: 5
+  failureThreshold: 3
+  successThreshold: 1

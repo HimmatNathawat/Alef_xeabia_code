@@ -1,0 +1,13 @@
+insightsController:
+  enabled: true
+  labels:
+    enabled: true
+    patterns:
+      - aivenProject
+      - aivenService
+      - databaseCluster
+      - owner
+      - tags.datadoghq.com/env
+      - provider
+    resources:
+      deployments: true

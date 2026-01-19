@@ -1,0 +1,144 @@
+# Kyverno Policies Values for Azure AKS
+# This file contains custom policies for Azure AKS environment
+
+podSecurityStandard: custom
+
+customPolicies:
+  # Policy 1: Allowed Base Images
+  - apiVersion: kyverno.io/v1
+    kind: ClusterPolicy
+    metadata:
+      annotations:
+        kyverno.io/kubernetes-version: "1.28"
+        kyverno.io/kyverno-version: 3.1.0
+        pod-policies.kyverno.io/autogen-controllers: none
+        policies.kyverno.io/category: Supply Chain Security
+        policies.kyverno.io/description: 'Building images which specify a base as their
+          origin is a good start to improving supply chain security. This policy ensures
+          that a container''s base image, found in an OCI annotation, is in a cluster-wide
+          allow list maintained in a ConfigMap.'
+        policies.kyverno.io/minversion: 3.0.0
+        policies.kyverno.io/severity: medium
+        policies.kyverno.io/subject: Pod
+        policies.kyverno.io/title: Allowed Base Images
+      name: allowed-base-images
+    spec:
+      admission: true
+      background: true
+      rules:
+      - context:
+        - configMap:
+            name: baseimages
+            namespace: kyverno
+          name: baseimages
+        match:
+          any:
+          - resources:
+              kinds:
+              - Pod
+              namespaceSelector:
+                matchExpressions:
+                - key: kubernetes.io/metadata.name
+                  operator: NotIn
+                  values:
+                  - "kube-system"
+                  - "kube-public"
+                  - "kube-node-lease"
+                  - "kyverno"
+                  - "flux-system"
+                  - "external-secrets"
+        name: allowed-base-images
+        preconditions:
+          all:
+          - key: '{{ "{{" }} request.operation || ''BACKGROUND'' {{ "}}" }}'
+            operator: NotEquals
+            value: DELETE
+        skipBackgroundRequests: true
+        validate:
+          foreach:
+          - context:
+            - imageRegistry:
+                reference: '{{ "{{" }} element.image {{ "}}" }}'
+              name: imageData
+            - name: basename
+              variable:
+                default: ""
+                jmesPath: imageData.configData.config.Labels."org.opencontainers.image.base.name"
+            deny:
+              conditions:
+                all:
+                - key: '{{ "{{" }} basename {{ "}}" }}'
+                  operator: AnyNotIn
+                  value: '{{ "{{" }} baseimages.data.allowedbaseimages | parse_json(@) {{ "}}" }}'
+            list: request.object.spec.[ephemeralContainers, initContainers, containers][]
+          message: 'This container image''s base is not in the approved list. Currently in Audit mode - enforcement will be enabled in future.'
+      validationFailureAction: "${validationFailureAction}"
+      webhookTimeoutSeconds: 30
+
+  # Policy 2: Check Images with Azure Notation (Optional - only if enable_notation_azure is true)
+  - apiVersion: kyverno.io/v1
+    kind: ClusterPolicy
+    metadata:
+      name: check-images-azure-notation
+      annotations:
+        policies.kyverno.io/title: Verify Images with Azure Notation
+        policies.kyverno.io/category: Supply Chain Security
+        policies.kyverno.io/severity: high
+        policies.kyverno.io/subject: Pod
+        policies.kyverno.io/description: >-
+          This policy verifies container images using Azure Notation service
+          to ensure images are signed and trusted.
+    spec:
+      admission: true
+      background: true
+      rules:
+      - context:
+        - apiCall:
+            jmesPath: base64_decode(data."tls.crt")
+            method: GET
+            urlPath: /api/v1/namespaces/kyverno-notation-azure/secrets/svc.kyverno-notation-azure.svc.tls-pair
+          name: tlscerts
+        - apiCall:
+            data:
+            - key: images
+              value: '{{ "{{" }} images {{ "}}" }}'
+            - key: imageReferences
+              value:
+              - "${acr_endpoint}"
+            - key: trustPolicy
+              value: tp-azure-alef
+            method: POST
+            service:
+              caBundle: '{{ "{{" }} tlscerts {{ "}}" }}'
+              url: https://svc.kyverno-notation-azure/checkimages
+          name: result
+        exclude:
+          any:
+          - resources:
+              namespaces:
+              - "kube-system"
+              - "kube-public"
+              - "kube-node-lease"
+              - "kyverno"
+              - "flux-system"
+              - "external-secrets"
+        match:
+          any:
+          - resources:
+              kinds:
+              - Pod
+              operations:
+              - CREATE
+              - UPDATE
+        name: verify-azure-signed-images
+        skipBackgroundRequests: true
+        validate:
+          deny:
+            conditions:
+              all:
+              - key: '{{ "{{" }} result.verified {{ "}}" }}'
+                operator: Equals
+                value: false
+          message: 'Image verification failed - image must be signed with Azure trusted signer'
+      validationFailureAction: "${validationFailureAction}"
+      webhookTimeoutSeconds: 30

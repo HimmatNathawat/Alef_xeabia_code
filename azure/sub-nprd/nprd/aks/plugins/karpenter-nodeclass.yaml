@@ -1,0 +1,58 @@
+apiVersion: karpenter.azure.com/v1beta1
+kind: AKSNodeClass
+metadata:
+  name: default
+spec:
+  # Image family configuration - Ubuntu 22.04 LTS
+  imageFamily: Ubuntu2204
+
+  # Virtual network subnet configuration
+  vnetSubnetID: "/subscriptions/9ce8b08d-fae4-485e-a373-51ffe82ee68a/resourceGroups/rg-nprd/providers/Microsoft.Network/virtualNetworks/vnet-nprd/subnets/subnet-aks"
+
+  # OS disk size configuration - 128 GB (good for most workloads)
+  osDiskSizeGB: 128
+
+  # Maximum pods per node configuration
+  # For Azure CNI with overlay networking (your setup)
+  maxPods: 250
+
+  # Azure resource tags for your NPRD environment
+  tags:
+    Environment: "non-prod"
+    Project: "AlefEducation"
+    ManagedBy: "terraform"
+    CreatedBy: "aks-module"
+    Purpose: "karpenter-node-provisioning"
+    Component: "karpenter"
+    Owner: "devops-team"
+    BIA: "Medium"
+    Data: "Non-PII"
+
+  # Kubelet configuration optimized for your setup
+  kubelet:
+    # CPU management policy for better performance
+    cpuManagerPolicy: "static"
+
+    # CPU CFS quota enforcement
+    cpuCFSQuota: true
+    cpuCFSQuotaPeriod: "100ms"
+
+    # Image garbage collection thresholds
+    imageGCHighThresholdPercent: 85
+    imageGCLowThresholdPercent: 80
+
+    # Topology manager policy for NUMA awareness
+    topologyManagerPolicy: "best-effort"
+
+    # Container log configuration
+    containerLogMaxSize: "50Mi"
+    containerLogMaxFiles: 5
+
+    # Pod process limits
+    podPidsLimit: 4096
+
+    # Allowed unsafe sysctls for networking
+    allowedUnsafeSysctls:
+      - "kernel.msg*"
+      - "net.ipv4.route.min_pmtu"
+      - "net.core.somaxconn"

@@ -1,0 +1,9 @@
+[
+    "docker.io/library/alpine:3.18",
+    "docker.io/library/ubuntu:22.04",
+    "docker.io/library/ubuntu:20.04",
+    "docker.io/library/debian:bullseye",
+    "docker.io/library/debian:bookworm",
+    "mcr.microsoft.com/mirror/docker/library/alpine:3.18",
+    "mcr.microsoft.com/oss/kubernetes/pause:3.9"
+  ]

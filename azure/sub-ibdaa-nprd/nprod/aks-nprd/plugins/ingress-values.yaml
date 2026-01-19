@@ -1,0 +1,48 @@
+controller:
+  replicaCount: 2
+  image:
+    registry: registry.k8s.io
+    image: ingress-nginx/controller
+    tag: "v1.8.2"
+  service:
+    type: LoadBalancer
+    annotations:
+      service.beta.kubernetes.io/azure-load-balancer-internal: "true"
+      service.beta.kubernetes.io/azure-load-balancer-internal-subnet: "subnet-aks"
+    loadBalancerIP: 10.209.9.15
+    ports:
+      http: 80
+      https: 443
+    externalTrafficPolicy: Cluster
+  # Health checks using the correct port (10254)
+  healthCheckPath: "/healthz"
+  livenessProbe:
+    httpGet: null
+    tcpSocket:
+      port: 10254
+    initialDelaySeconds: 30
+    periodSeconds: 30
+    timeoutSeconds: 5
+    failureThreshold: 3
+  readinessProbe:
+    httpGet: null
+    tcpSocket:
+      port: 10254
+    initialDelaySeconds: 10
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 3
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  ingressClassResource:
+    name: nginx
+    enabled: true
+    default: false
+  ingressClass: nginx
+defaultBackend:
+  enabled: true

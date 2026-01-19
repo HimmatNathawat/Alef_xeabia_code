@@ -1,0 +1,12 @@
+controller:
+  replicaCount: 2
+  service:
+    type: LoadBalancer
+    annotations:
+      # Azure Internal Load Balancer
+      service.beta.kubernetes.io/azure-load-balancer-internal: "true"
+      # Optionally specify a subnet
+      service.beta.kubernetes.io/azure-load-balancer-internal-subnet: "subnet-aks-perf"
+    loadBalancerIP: 10.209.5.20  # optional static IP
+defaultBackend:
+  enabled: true
